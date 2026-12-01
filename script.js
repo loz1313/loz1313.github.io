@@ -6,10 +6,22 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
 document.getElementById('yr').textContent=new Date().getFullYear();
 const els=document.querySelectorAll('.reveal');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-// Count-up for the numbers band: final values are already in the HTML (no-JS / reduced motion show them as-is).
-const countUp=el=>{const to=+el.dataset.to,t0=performance.now(),dur=1600;
- const step=t=>{const k=Math.min((t-t0)/dur,1),e=1-Math.pow(1-k,3);el.textContent=Math.round(to*e);if(k<1)requestAnimationFrame(step)};
- el.textContent='0';requestAnimationFrame(step)};
+// Count-up: final figures are in the HTML so crawlers, no-JS and reduced-motion see them as-is.
+// JS reads the target, resets to 0 only once the stat is scrolled into view, then restores the exact final text.
+const countUp=el=>{
+ const finalHTML=el.innerHTML;
+ const target=parseInt(el.getAttribute('data-target')||el.getAttribute('data-to')||el.textContent.replace(/[^\d]/g,''),10);
+ if(!Number.isFinite(target))return;
+ const format=n=>finalHTML.replace(String(target),String(n));
+ const t0=performance.now(),dur=1600;
+ el.innerHTML=format(0);
+ const step=t=>{
+  const k=Math.min((t-t0)/dur,1),e=1-Math.pow(1-k,3);
+  if(k<1){el.innerHTML=format(Math.round(target*e));requestAnimationFrame(step)}
+  else el.innerHTML=finalHTML;
+ };
+ requestAnimationFrame(step);
+};
 if('IntersectionObserver' in window&&!reduce){
  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');e.target.querySelectorAll('.count').forEach(countUp);io.unobserve(e.target)}}),{threshold:.12,rootMargin:'0px 0px -40px 0px'});
  els.forEach(el=>io.observe(el));
